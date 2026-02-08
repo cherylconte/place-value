@@ -4,34 +4,67 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Base 10 Blocks with Place Value Chart</title>
+
 <style>
-body { font-family: Arial, sans-serif; margin:0; padding:0; display:flex; flex-direction:column; align-items:center; }
+body {
+  font-family: Arial, sans-serif;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
 h2 { margin:10px; }
-#controls { margin:10px; display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
-button, select, input { font-size:14px; padding:5px; }
-#topPiles { display:flex; justify-content:center; gap:50px; margin-top:10px; height:250px; }
-.pile { width:100px; height:250px; position:relative; display:flex; flex-direction:column-reverse; align-items:center; justify-content:flex-start; }
 
-#board { 
-  width:90vw; 
-  height:60vh; 
-  border:2px solid #333; 
-  margin-top:20px; 
-  position:relative; 
-  overflow:hidden; 
+#controls {
+  margin:10px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
+}
+
+button, select, input {
+  font-size:14px;
+  padding:5px;
+}
+
+#topPiles {
+  display:flex;
+  justify-content:center;
+  gap:50px;
+  margin-top:10px;
+  height:250px;
+}
+
+.pile {
+  width:100px;
+  height:250px;
+  position:relative;
+  display:flex;
+  flex-direction:column-reverse;
+  align-items:center;
+  justify-content:flex-start;
+}
+
+#board {
+  width:90vw;
+  height:60vh;
+  border:2px solid #333;
+  margin-top:20px;
+  position:relative;
+  overflow:hidden;
   background:#fff;
-  display:flex; 
-  justify-content:center; 
+  display:flex;
 }
 
-.column { 
+.column {
   border-left:0.5px solid #333;
-  flex:1; 
-  position:relative; 
-  display:flex; 
-  flex-direction:column-reverse; 
-  align-items:center; 
+  flex:1;
+  position:relative;
 }
+
 .column:first-child { border-left:none; }
 
 .column-label {
@@ -40,42 +73,52 @@ button, select, input { font-size:14px; padding:5px; }
   width:100%;
   text-align:center;
   font-weight:bold;
-  color:#333;
   pointer-events:none;
 }
 
-.block { position:absolute; cursor:grab; display:flex; justify-content:center; align-items:center; user-select:none; touch-action:none; transition:transform 0.1s; }
+.block {
+  position:absolute;
+  cursor:grab;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  user-select:none;
+  touch-action:none;
+}
 
-.unit { width:20px; height:20px; transform-style:preserve-3d; }
-.rod { width:20px; height:200px; transform-style:preserve-3d; }
-.flat { width:200px; height:200px; transform-style:preserve-3d; }
+.unit { width:20px; height:20px; }
+.rod { width:20px; height:200px; }
+.flat { width:200px; height:200px; }
 
 .block::before {
-    content:'';
-    position:absolute; top:0; left:0; width:100%; height:100%;
-    box-shadow: inset -5px -5px 10px rgba(0,0,0,0.3);
-    border:1px solid #555;
-    border-radius:3px;
+  content:'';
+  position:absolute;
+  inset:0;
+  box-shadow: inset -5px -5px 10px rgba(0,0,0,0.3);
+  border:1px solid #555;
+  border-radius:3px;
 }
 </style>
 </head>
+
 <body>
 
 <h2>Interactive Base 10 Blocks with Place Value Chart</h2>
 
 <div id="controls">
-  <label>Unit Color: <input type="color" id="colorUnit" value="#00b0f0"></label>
-  <label>Rod Color: <input type="color" id="colorRod" value="#00b0f0"></label>
-  <label>Flat Color: <input type="color" id="colorFlat" value="#00b0f0"></label>
-  
-  <label>Board Mode: 
+  <label>Unit Color <input type="color" id="colorUnit" value="#00b0f0"></label>
+  <label>Rod Color <input type="color" id="colorRod" value="#00b0f0"></label>
+  <label>Flat Color <input type="color" id="colorFlat" value="#00b0f0"></label>
+
+  <label>
+    Board Mode
     <select id="boardMode">
       <option value="blank">Blank Board</option>
-      <option value="ones_tens">Place Value Chart: Ones/Tens</option>
-      <option value="ones_tens_hundreds">Place Value Chart: Ones/Tens/Hundreds</option>
+      <option value="ones_tens">Ones / Tens</option>
+      <option value="ones_tens_hundreds">Hundreds / Tens / Ones</option>
     </select>
   </label>
-  
+
   <button id="addUnit">Add Unit</button>
   <button id="addRod">Add Rod</button>
   <button id="addFlat">Add Flat</button>
@@ -97,29 +140,32 @@ const piles = {
   rod: document.getElementById('pileRod'),
   flat: document.getElementById('pileFlat')
 };
-const counters = {unit:[], rod:[], flat:[]};
+
+const counters = { unit:[], rod:[], flat:[] };
 const boardModeSelect = document.getElementById('boardMode');
 let columns = [];
 
-// --- Create a block ---
+/* ---------- Helpers ---------- */
+function capitalize(str){ return str[0].toUpperCase()+str.slice(1); }
+
+function centerX(col, block){
+  return col.element.offsetLeft +
+         (col.element.offsetWidth - block.offsetWidth) / 2;
+}
+
+/* ---------- Block creation ---------- */
 function createBlock(type){
-  let block = document.createElement('div');
-  block.classList.add('block', type);
+  const block = document.createElement('div');
+  block.className = `block ${type}`;
   block.dataset.type = type;
   block.style.background = document.getElementById('color'+capitalize(type)).value;
-  block.style.left = '0px';
-  block.style.bottom = '0px';
   makeDraggable(block);
   piles[type].appendChild(block);
   counters[type].push(block);
-
-  block.addEventListener('click',()=>{ autoPlaceBlock(block); });
+  block.addEventListener('click',()=>autoPlaceBlock(block));
 }
 
-// --- Capitalize helper ---
-function capitalize(str){ return str.charAt(0).toUpperCase()+str.slice(1); }
-
-// --- Make draggable ---
+/* ---------- Dragging ---------- */
 function makeDraggable(block){
   block.addEventListener('mousedown', startDrag);
   block.addEventListener('touchstart', startDrag);
@@ -128,23 +174,19 @@ function makeDraggable(block){
 function startDrag(e){
   e.preventDefault();
   const block = e.target;
-  let offsetX, offsetY;
-  if(e.touches){
-    offsetX = e.touches[0].clientX - block.getBoundingClientRect().left;
-    offsetY = e.touches[0].clientY - block.getBoundingClientRect().top;
-  } else {
-    offsetX = e.clientX - block.getBoundingClientRect().left;
-    offsetY = e.clientY - block.getBoundingClientRect().top;
-  }
+  const rect = block.getBoundingClientRect();
+  const ox = (e.touches?e.touches[0].clientX:e.clientX) - rect.left;
+  const oy = (e.touches?e.touches[0].clientY:e.clientY) - rect.top;
+
   block.style.position='absolute';
   block.style.zIndex='1000';
   document.body.appendChild(block);
 
   function move(e){
-    let clientX = e.touches?e.touches[0].clientX:e.clientX;
-    let clientY = e.touches?e.touches[0].clientY:e.clientY;
-    block.style.left = (clientX - offsetX) + 'px';
-    block.style.top = (clientY - offsetY) + 'px';
+    const x = (e.touches?e.touches[0].clientX:e.clientX) - ox;
+    const y = (e.touches?e.touches[0].clientY:e.clientY) - oy;
+    block.style.left = x+'px';
+    block.style.top = y+'px';
   }
 
   function up(){
@@ -152,7 +194,7 @@ function startDrag(e){
     document.removeEventListener('mouseup',up);
     document.removeEventListener('touchmove',move);
     document.removeEventListener('touchend',up);
-    snapToColumn(block);
+    autoPlaceBlock(block);
   }
 
   document.addEventListener('mousemove',move);
@@ -161,100 +203,76 @@ function startDrag(e){
   document.addEventListener('touchend',up);
 }
 
-function snapToColumn(block){ autoPlaceBlock(block); }
-
-// --- Auto-place based on block type ---
+/* ---------- Auto placement (CENTERED) ---------- */
 function autoPlaceBlock(block){
-  if(columns.length===0) return;
-  const blockType = block.dataset.type;
-  const targetCol = columns.find(c => c.type===blockType);
-  if(!targetCol) return;
+  if(!columns.length) return;
+  const col = columns.find(c=>c.type===block.dataset.type);
+  if(!col) return;
 
-  const labelHeight = targetCol.element.querySelector('.column-label').offsetHeight;
-  const padding = 5;
-  const blockWidth = block.offsetWidth;
-  const blockHeight = block.offsetHeight;
+  const labelH = col.element.querySelector('.column-label').offsetHeight;
+  const pad = 5;
+  let x = centerX(col, block);
+  let y = labelH;
 
-  if(blockType==='unit'){
-    // Ones: vertical stack, new column after 10
-    if(!targetCol.onesStacks) targetCol.onesStacks=[];
-    let colIndex = Math.floor(targetCol.onesStacks.length/10);
-    let rowIndex = targetCol.onesStacks.length%10;
-    const colOffset = 10 + colIndex*(blockWidth+padding);
-    const topOffset = labelHeight + rowIndex*(blockHeight+padding);
-    block.style.left = targetCol.element.offsetLeft + colOffset + 'px';
-    block.style.top = targetCol.element.offsetTop + topOffset + 'px';
-    targetCol.onesStacks.push(block);
-
-  } else if(blockType==='rod'){
-    // Tens: horizontal stacking 10 per row
-    if(!targetCol.rowStacks) targetCol.rowStacks=[];
-    if(targetCol.rowStacks.length===0) targetCol.rowStacks.push(0);
-    let currentRow = targetCol.rowStacks.length-1;
-    let rowCount = targetCol.rowStacks[currentRow];
-    if(rowCount>=10){ targetCol.rowStacks.push(0); currentRow++; rowCount=0; }
-    const offsetX = 10 + rowCount*(blockWidth+padding);
-    const offsetY = labelHeight + currentRow*(blockHeight+padding);
-    block.style.left = targetCol.element.offsetLeft + offsetX + 'px';
-    block.style.top = targetCol.element.offsetTop + offsetY + 'px';
-    targetCol.rowStacks[currentRow]++;
-
-  } else if(blockType==='flat'){
-    // Hundreds: 2 per row
-    if(!targetCol.gridStacks) targetCol.gridStacks={row:0,col:0};
-    let gs = targetCol.gridStacks;
-    block.style.left = targetCol.element.offsetLeft + gs.col*(blockWidth+padding) + 'px';
-    block.style.top = targetCol.element.offsetTop + labelHeight + gs.row*(blockHeight+padding) + 'px';
-    gs.col++;
-    if(gs.col>=2){ gs.col=0; gs.row++; }
+  if(block.dataset.type==='unit'){
+    col.units = col.units || [];
+    y += col.units.length * (block.offsetHeight+pad);
+    col.units.push(block);
   }
 
-  block.style.position='absolute';
+  if(block.dataset.type==='rod'){
+    col.rods = col.rods || [];
+    y += col.rods.length * (block.offsetHeight+pad);
+    col.rods.push(block);
+  }
+
+  if(block.dataset.type==='flat'){
+    col.flats = col.flats || [];
+    y += col.flats.length * (block.offsetHeight+pad);
+    col.flats.push(block);
+  }
+
+  block.style.left = x+'px';
+  block.style.top = y+'px';
   board.appendChild(block);
 }
 
-// --- Setup columns ---
+/* ---------- Columns ---------- */
 function setupColumns(){
   board.innerHTML='';
   columns=[];
-  const mode = boardModeSelect.value;
-  if(mode==='blank') return;
+  if(boardModeSelect.value==='blank') return;
 
-  let labels=[], types=[];
-  if(mode==='ones_tens'){ labels=['Tens','Ones']; types=['rod','unit']; }
-  else { labels=['Hundreds','Tens','Ones']; types=['flat','rod','unit']; }
-
-  for(let i=0;i<labels.length;i++){
-    let col=document.createElement('div');
-    col.classList.add('column');
-    let label = document.createElement('div');
-    label.classList.add('column-label');
-    label.innerText=labels[i];
-    col.appendChild(label);
-    board.appendChild(col);
-    columns.push({element:col, type:types[i]});
+  let labels, types;
+  if(boardModeSelect.value==='ones_tens'){
+    labels=['Tens','Ones']; types=['rod','unit'];
+  } else {
+    labels=['Hundreds','Tens','Ones']; types=['flat','rod','unit'];
   }
+
+  labels.forEach((l,i)=>{
+    const col=document.createElement('div');
+    col.className='column';
+    const lab=document.createElement('div');
+    lab.className='column-label';
+    lab.textContent=l;
+    col.appendChild(lab);
+    board.appendChild(col);
+    columns.push({element:col,type:types[i]});
+  });
 }
 
-// --- Add buttons ---
-document.getElementById('addUnit').addEventListener('click',()=>createBlock('unit'));
-document.getElementById('addRod').addEventListener('click',()=>createBlock('rod'));
-document.getElementById('addFlat').addEventListener('click',()=>createBlock('flat'));
+/* ---------- Controls ---------- */
+document.getElementById('addUnit').onclick=()=>createBlock('unit');
+document.getElementById('addRod').onclick=()=>createBlock('rod');
+document.getElementById('addFlat').onclick=()=>createBlock('flat');
 
-// --- Reset ---
-document.getElementById('reset').addEventListener('click',()=>{
-  for(let type in counters){ counters[type].forEach(b=>b.remove()); counters[type]=[]; }
-  const startCounts = {unit:50, rod:20, flat:10};
-  for(let type in piles){
-    for(let i=0;i<startCounts[type];i++) createBlock(type);
-  }
+document.getElementById('reset').onclick=()=>{
+  for(const t in counters){ counters[t].forEach(b=>b.remove()); counters[t]=[]; }
   setupColumns();
-});
+};
 
-// --- Board mode change ---
-boardModeSelect.addEventListener('change',setupColumns);
-
-// --- Initialize ---
+boardModeSelect.onchange=setupColumns;
 document.getElementById('reset').click();
 </script>
 
